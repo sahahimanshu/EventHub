@@ -1,8 +1,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from app.schemas import BookingRequest, BookingResponse
-from app.services import booking_service
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -25,10 +24,15 @@ from app.schemas import (
     EventCreate,
     EventUpdate,
     EventResponse,
-    AddSeatsRequest
+    AddSeatsRequest,
+    BookingRequest,
+    BookingResponse
 )
 
-from app.services import event_service
+from app.services import (
+    event_service,
+    booking_service
+)
 
 
 router = APIRouter(
@@ -36,6 +40,8 @@ router = APIRouter(
     tags=["Events"]
 )
 
+
+# 1. Create event - Admin only
 
 @router.post(
     "",
@@ -48,25 +54,32 @@ def create_event(
     admin: User = Depends(require_admin)
 ):
     try:
-        return event_service.create_event(db, data)
-
-    except event_service.DuplicateEventCodeError:
-        raise HTTPException(
-            status_code=400,
-            detail="Event code already exists"
+        return event_service.create_event(
+            db,
+            data
         )
 
+    except event_service.DuplicateEventCodeError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# 2. Get all upcoming events
 
 @router.get(
     "",
     response_model=list[EventResponse]
 )
-def get_events(
+def get_upcoming_events(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user)
 ):
     return event_service.get_upcoming_events(db)
 
+
+# 3. Search and filter events
 
 @router.get(
     "/search",
@@ -108,6 +121,8 @@ def search_events(
         )
 
 
+# 4. Update event - Admin only
+
 @router.put(
     "/{event_id}",
     response_model=EventResponse
@@ -131,12 +146,14 @@ def update_event(
             detail="Event not found"
         )
 
-    except event_service.DuplicateEventCodeError:
+    except event_service.DuplicateEventCodeError as error:
         raise HTTPException(
             status_code=400,
-            detail="Event code already exists"
+            detail=str(error)
         )
 
+
+# 5. Delete event - Admin only
 
 @router.delete(
     "/{event_id}",
@@ -148,7 +165,10 @@ def delete_event(
     admin: User = Depends(require_admin)
 ):
     try:
-        event_service.delete_event(db, event_id)
+        event_service.delete_event(
+            db,
+            event_id
+        )
 
         return Response(status_code=204)
 
@@ -158,6 +178,14 @@ def delete_event(
             detail="Event not found"
         )
 
+    except event_service.EventHasBookingsError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        )
+
+
+# 6. Add available seats - Admin only
 
 @router.post(
     "/{event_id}/add-seats",
@@ -181,6 +209,9 @@ def add_seats(
             status_code=404,
             detail="Event not found"
         )
+
+
+# 7. Book event tickets
 
 @router.post(
     "/{event_id}/book",

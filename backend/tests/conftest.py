@@ -1,30 +1,39 @@
 
-import pytest
+import os
 
-from sqlalchemy import create_engine
+import pytest
 from sqlalchemy.orm import sessionmaker
 
-from app.database import Base, get_db
+
+os.environ["SECRET_KEY"] = (
+    "eventhub-test-only-secret-key-not-for-production"
+)
+
 from app.main import app
+from app.database import (
+    Base,
+    get_db,
+    create_database_engine
+)
 
 
 @pytest.fixture(autouse=True)
 def test_database(tmp_path):
+    database_path = tmp_path / "test_eventhub.db"
 
-    database_file = tmp_path / "test_eventhub.db"
+    database_url = f"sqlite:///{database_path}"
 
-    test_engine = create_engine(
-        f"sqlite:///{database_file.as_posix()}",
-        connect_args={"check_same_thread": False}
+    engine = create_database_engine(
+        database_url
     )
 
     TestingSessionLocal = sessionmaker(
         autocommit=False,
         autoflush=False,
-        bind=test_engine
+        bind=engine
     )
 
-    Base.metadata.create_all(bind=test_engine)
+    Base.metadata.create_all(bind=engine)
 
     def override_get_db():
         db = TestingSessionLocal()
@@ -34,9 +43,13 @@ def test_database(tmp_path):
         finally:
             db.close()
 
-    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_db] = (
+        override_get_db
+    )
 
-    yield
+    try:
+        yield
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
 
-    app.dependency_overrides.clear()
-    test_engine.dispose()
