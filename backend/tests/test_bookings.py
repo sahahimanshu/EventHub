@@ -606,3 +606,44 @@ def test_database_foreign_keys_enabled():
 
     finally:
         generator.close()
+
+def test_stale_admin_update_cannot_restore_booked_seats(
+    admin_headers, user_headers
+):
+    event = create_event(
+        admin_headers, seats=100
+    )
+
+    # Admin has an older copy of the event
+    old_event_data = {
+        key: value
+        for key, value in event.items()
+        if key != "id"
+    }
+
+    # User books five tickets
+    book_tickets(
+        event["id"],
+        user_headers,
+        tickets=5
+    )
+
+    assert get_available_seats(
+        user_headers, event["id"]
+    ) == 95
+
+    # Admin submits outdated event information
+    old_event_data["name"] = "Updated Conference"
+
+    response = client.put(
+        f"/api/events/{event['id']}",
+        headers=admin_headers,
+        json=old_event_data
+    )
+
+    assert response.status_code == 409
+
+    # Booked seats must not be restored
+    assert get_available_seats(
+        user_headers, event["id"]
+    ) == 95
