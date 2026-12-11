@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-
+from app.dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.models import User
 from app.schemas import (
@@ -96,4 +96,23 @@ def login(
     return {
         "access_token": token,
         "token_type": "bearer"
+    }
+
+@router.get(
+    "/me",
+    response_model=UserResponse
+)
+def get_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user
+
+
+@router.get("/admin-check")
+def admin_check(
+    current_user: User = Depends(require_admin)
+):
+    return {
+        "message": "Admin access granted",
+        "role": current_user.role
     }
