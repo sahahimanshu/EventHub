@@ -88,3 +88,52 @@ def test_registration_cannot_create_admin():
 
     assert response.status_code == 201
     assert response.json()["role"] == "user"
+def test_expired_token():
+    import jwt
+    from datetime import datetime, timedelta, timezone
+    from app.security import SECRET_KEY, ALGORITHM
+
+    token = jwt.encode(
+        {
+            "sub": "1",
+            "exp": datetime.now(timezone.utc)
+            - timedelta(minutes=5)
+        },
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 401
+
+
+def test_admin_can_access_admin_endpoint():
+    from app.database import get_db
+    from app.models import User
+
+    token = register_and_login()
+
+    db_generator = app.dependency_overrides[get_db]()
+    db = next(db_generator)
+
+    try:
+        user = db.query(User).filter(
+            User.email == "auth@example.com"
+        ).first()
+
+        user.role = "admin"
+        db.commit()
+    finally:
+        db_generator.close()
+
+    response = client.get(
+        "/api/auth/admin-check",
+        headers={"Authorization": f"Bearer {token}"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "admin"
