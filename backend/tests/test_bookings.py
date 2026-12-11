@@ -475,3 +475,134 @@ def test_booking_price_remains_unchanged(
     assert float(
         response.json()[0]["total_price"]
     ) == 1000
+
+def test_cannot_delete_event_with_bookings(
+    admin_headers, user_headers
+):
+    event = create_event(admin_headers)
+
+    booking = book_tickets(
+        event["id"], user_headers
+    )
+
+    response = client.delete(
+        f"/api/events/{event['id']}",
+        headers=admin_headers
+    )
+
+    assert response.status_code == 409
+
+    response = client.get(
+        "/api/bookings/me",
+        headers=user_headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["id"] == booking["id"]
+
+
+def test_concurrent_bookings_prevent_overselling(
+    admin_headers,
+    user_headers,
+    other_user_headers
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    event = create_event(admin_headers, seats=5)
+
+    barrier = Barrier(2)
+
+    def make_booking(headers):
+        barrier.wait(timeout=10)
+
+        return client.post(
+            f"/api/events/{event['id']}/book",
+            headers=headers,
+            json={"tickets": 4}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(
+            make_booking, user_headers
+        )
+
+        second = executor.submit(
+            make_booking, other_user_headers
+        )
+
+        responses = [
+            first.result(),
+            second.result()
+        ]
+
+    statuses = sorted(
+        response.status_code
+        for response in responses
+    )
+
+    assert statuses == [201, 400]
+
+    assert get_available_seats(
+        user_headers, event["id"]
+    ) == 1
+
+
+def test_concurrent_cancellation_restores_seats_once(
+    admin_headers, user_headers
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    event = create_event(admin_headers)
+
+    booking = book_tickets(
+        event["id"], user_headers, tickets=5
+    )
+
+    barrier = Barrier(2)
+
+    def cancel():
+        barrier.wait(timeout=10)
+
+        return client.post(
+            f"/api/bookings/{booking['id']}/cancel",
+            headers=user_headers
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(cancel)
+        second = executor.submit(cancel)
+
+        responses = [
+            first.result(),
+            second.result()
+        ]
+
+    statuses = sorted(
+        response.status_code
+        for response in responses
+    )
+
+    assert statuses == [200, 400]
+
+    assert get_available_seats(
+        user_headers, event["id"]
+    ) == 100
+
+
+def test_database_foreign_keys_enabled():
+    from sqlalchemy import text
+
+    generator = app.dependency_overrides[get_db]()
+    db = next(generator)
+
+    try:
+        enabled = db.execute(
+            text("PRAGMA foreign_keys")
+        ).scalar()
+
+        assert enabled == 1
+
+    finally:
+        generator.close()
