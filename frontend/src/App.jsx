@@ -5,56 +5,38 @@ import {
   Navigate,
 } from 'react-router-dom'
 
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
+
 import ProtectedRoute from './components/ProtectedRoute'
+import Navbar from './components/Navbar'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Events from './pages/Events'
 
-function DashboardPlaceholder({ admin = false }) {
-  const { user, logout } = useAuth()
-
+function Placeholder({ title }) {
   return (
     <div className="min-h-screen bg-slate-50">
 
-      <nav className="bg-white border-b
-        px-6 py-4 flex items-center justify-between">
+      <Navbar />
 
-        <h1 className="text-2xl font-bold text-violet-700">
-          EventHub
+      <main className="max-w-7xl mx-auto p-8">
+
+        <h1 className="text-3xl font-bold">
+          {title}
         </h1>
 
-        <button
-          onClick={logout}
-          className="bg-violet-600 text-white
-            px-5 py-2 rounded-lg"
-        >
-          Logout
-        </button>
-
-      </nav>
-
-      <main className="max-w-6xl mx-auto p-8">
-
-        <h2 className="text-3xl font-bold">
-          {admin ? 'Admin Dashboard' : 'Upcoming Events'}
-        </h2>
-
-        <p className="mt-3 text-slate-600">
-          Welcome, {user?.name}!
-        </p>
-
-        <div className="mt-8 bg-white border
-          border-slate-200 rounded-xl p-8">
+        <div className="bg-white border
+          border-slate-200 rounded-xl p-8 mt-6">
 
           <p className="text-slate-500">
-            Authentication successful.
-            Dashboard features are coming next.
+            This feature will be implemented in the next phase.
           </p>
 
         </div>
 
       </main>
+
     </div>
   )
 }
@@ -78,7 +60,16 @@ export default function App() {
           path="/events"
           element={
             <ProtectedRoute>
-              <DashboardPlaceholder />
+              <Events />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute>
+              <Placeholder title="My Bookings" />
             </ProtectedRoute>
           }
         />
@@ -87,7 +78,7 @@ export default function App() {
           path="/admin"
           element={
             <ProtectedRoute adminOnly>
-              <DashboardPlaceholder admin />
+              <Placeholder title="Admin Dashboard" />
             </ProtectedRoute>
           }
         />
