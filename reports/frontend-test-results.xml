@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="30" failures="0" errors="0" time="1.8031944">
+    <testsuite name="src/tests/Admin.test.jsx" timestamp="2026-12-11T12:48:06.769Z" hostname="Himanshu-Saha" tests="10" failures="0" errors="0" skipped="0" time="0.6470118">
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; displays the admin dashboard heading" time="0.1533997">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; displays events retrieved from the API" time="0.087956">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; provides a create event button" time="0.0299136">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; provides edit buttons for events" time="0.047407">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; provides delete buttons for events" time="0.047184">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; provides add seats buttons" time="0.039571">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; opens the create event form" time="0.0816761">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; opens the add seats form" time="0.0664845">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; opens a delete confirmation dialog" time="0.053746">
+        </testcase>
+        <testcase classname="src/tests/Admin.test.jsx" name="Admin Dashboard &gt; prevents normal users from accessing admin pages" time="0.0326699">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/Auth.test.jsx" timestamp="2026-12-11T12:48:06.783Z" hostname="Himanshu-Saha" tests="6" failures="0" errors="0" skipped="0" time="0.2513533">
+        <testcase classname="src/tests/Auth.test.jsx" name="Login Page &gt; displays the login form" time="0.1298013">
+        </testcase>
+        <testcase classname="src/tests/Auth.test.jsx" name="Login Page &gt; allows users to enter login credentials" time="0.0332835">
+        </testcase>
+        <testcase classname="src/tests/Auth.test.jsx" name="Login Page &gt; provides a registration link" time="0.0133451">
+        </testcase>
+        <testcase classname="src/tests/Auth.test.jsx" name="Registration Page &gt; displays the registration form" time="0.0255709">
+        </testcase>
+        <testcase classname="src/tests/Auth.test.jsx" name="Registration Page &gt; provides a login link" time="0.0155577">
+        </testcase>
+        <testcase classname="src/tests/Auth.test.jsx" name="Registration Page &gt; rejects mismatched passwords" time="0.0308688">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/Bookings.test.jsx" timestamp="2026-12-11T12:48:06.790Z" hostname="Himanshu-Saha" tests="8" failures="0" errors="0" skipped="0" time="0.4924728">
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; displays the My Bookings heading" time="0.1807135">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; displays bookings retrieved from the API" time="0.0596561">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; displays the booked ticket quantity" time="0.0262157">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; displays the total booking price" time="0.0363989">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; displays confirmed and cancelled statuses" time="0.0317499">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; allows cancellation of confirmed bookings" time="0.0475651">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; does not allow cancellation of cancelled bookings" time="0.0248382">
+        </testcase>
+        <testcase classname="src/tests/Bookings.test.jsx" name="My Bookings Page &gt; cancels a booking after confirmation" time="0.0777155">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/tests/Events.test.jsx" timestamp="2026-12-11T12:48:06.796Z" hostname="Himanshu-Saha" tests="6" failures="0" errors="0" skipped="0" time="0.4123565">
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; displays the upcoming events heading" time="0.1915504">
+        </testcase>
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; displays events retrieved from the API" time="0.0791349">
+        </testcase>
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; displays an event search field" time="0.0212405">
+        </testcase>
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; displays available seats" time="0.0286836">
+        </testcase>
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; provides a ticket booking button" time="0.0410002">
+        </testcase>
+        <testcase classname="src/tests/Events.test.jsx" name="Event Dashboard &gt; disables booking for sold-out events" time="0.0405468">
+        </testcase>
+    </testsuite>
+</testsuites>
