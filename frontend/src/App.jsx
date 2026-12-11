@@ -13,6 +13,7 @@ import Navbar from './components/Navbar'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Events from './pages/Events'
+import MyBookings from './pages/MyBookings'
 
 function Placeholder({ title }) {
   return (
@@ -69,7 +70,7 @@ export default function App() {
           path="/bookings"
           element={
             <ProtectedRoute>
-              <Placeholder title="My Bookings" />
+              <MyBookings />
             </ProtectedRoute>
           }
         />
