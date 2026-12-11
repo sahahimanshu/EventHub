@@ -123,6 +123,9 @@ def search_events(
 
 # 4. Update event - Admin only
 
+
+# 4. Update event - Admin only
+
 @router.put(
     "/{event_id}",
     response_model=EventResponse
@@ -149,6 +152,12 @@ def update_event(
     except event_service.DuplicateEventCodeError as error:
         raise HTTPException(
             status_code=400,
+            detail=str(error)
+        )
+
+    except event_service.StaleSeatUpdateError as error:
+        raise HTTPException(
+            status_code=409,
             detail=str(error)
         )
 

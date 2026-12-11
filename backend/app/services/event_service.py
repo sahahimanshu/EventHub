@@ -27,6 +27,10 @@ class EventHasBookingsError(Exception):
     pass
 
 
+class StaleSeatUpdateError(Exception):
+    pass
+
+
 # UTC datetime helpers
 
 def utc_now():
@@ -90,7 +94,7 @@ def create_event(db: Session, data: EventCreate):
     return event
 
 
-# Get all upcoming events
+# Get upcoming events
 
 def get_upcoming_events(db: Session):
     return db.query(Event).filter(
@@ -100,14 +104,14 @@ def get_upcoming_events(db: Session):
     ).all()
 
 
-# Update event
+# Update event safely
 
 def update_event(
     db: Session,
     event_id: int,
     data: EventUpdate
 ):
-    event = get_event(db, event_id)
+    get_event(db, event_id)
 
     existing_event = db.query(Event).filter(
         Event.event_code == data.event_code,
@@ -119,11 +123,36 @@ def update_event(
             "Event code already exists"
         )
 
-    for field, value in data.model_dump().items():
-        setattr(event, field, value)
+    update_data = data.model_dump()
+
+    expected_seats = update_data.pop(
+        "seats_available"
+    )
 
     try:
+        result = db.execute(
+            update(Event)
+            .where(
+                Event.id == event_id,
+                Event.seats_available == expected_seats
+            )
+            .values(**update_data)
+        )
+
+        if result.rowcount == 0:
+            db.rollback()
+
+            get_event(db, event_id)
+
+            raise StaleSeatUpdateError(
+                "Seat availability has changed. "
+                "Refresh the event and try again. "
+                "Use the add-seats endpoint to increase seats."
+            )
+
         db.commit()
+
+        return get_event(db, event_id)
 
     except IntegrityError as error:
         db.rollback()
@@ -132,12 +161,12 @@ def update_event(
             "Event code already exists"
         ) from error
 
-    db.refresh(event)
+    except Exception:
+        db.rollback()
+        raise
 
-    return event
 
-
-# Delete event with booking history protection
+# Delete event safely
 
 def delete_event(db: Session, event_id: int):
     event = get_event(db, event_id)
