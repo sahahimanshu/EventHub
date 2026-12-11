@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 from app import models
-from app.routers import auth
+from app.routers import auth, events
 
 
 @asynccontextmanager
@@ -22,6 +22,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -30,7 +31,9 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+
 app.include_router(auth.router)
+app.include_router(events.router)
 
 
 @app.get("/")
@@ -39,3 +42,4 @@ def home():
         "message": "Welcome to EventHub API",
         "status": "running"
     }
+

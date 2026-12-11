@@ -1,0 +1,215 @@
+
+from datetime import datetime, timezone
+
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
+from app.models import Event
+from app.schemas import EventCreate, EventUpdate
+
+
+class EventNotFoundError(Exception):
+    pass
+
+
+class DuplicateEventCodeError(Exception):
+    pass
+
+
+class InvalidFilterError(Exception):
+    pass
+
+
+def utc_now():
+    return datetime.now(timezone.utc).replace(
+        tzinfo=None
+    )
+
+
+def normalize_datetime(value):
+    if value.tzinfo is None:
+        raise InvalidFilterError(
+            "Date filters must include a timezone"
+        )
+
+    return value.astimezone(
+        timezone.utc
+    ).replace(tzinfo=None)
+
+
+def get_event(db: Session, event_id: int):
+    event = db.get(Event, event_id)
+
+    if event is None:
+        raise EventNotFoundError()
+
+    return event
+
+
+def create_event(db: Session, data: EventCreate):
+    existing_event = db.query(Event).filter(
+        Event.event_code == data.event_code
+    ).first()
+
+    if existing_event:
+        raise DuplicateEventCodeError()
+
+    event = Event(**data.model_dump())
+
+    db.add(event)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise DuplicateEventCodeError()
+
+    db.refresh(event)
+
+    return event
+
+
+def get_upcoming_events(db: Session):
+    return db.query(Event).filter(
+        Event.date_time > utc_now()
+    ).order_by(
+        Event.date_time.asc()
+    ).all()
+
+
+def update_event(
+    db: Session,
+    event_id: int,
+    data: EventUpdate
+):
+    event = get_event(db, event_id)
+
+    existing_event = db.query(Event).filter(
+        Event.event_code == data.event_code,
+        Event.id != event_id
+    ).first()
+
+    if existing_event:
+        raise DuplicateEventCodeError()
+
+    for key, value in data.model_dump().items():
+        setattr(event, key, value)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise DuplicateEventCodeError()
+
+    db.refresh(event)
+
+    return event
+
+
+def delete_event(db: Session, event_id: int):
+    event = get_event(db, event_id)
+
+    db.delete(event)
+    db.commit()
+
+
+def search_events(
+    db: Session,
+    name=None,
+    venue=None,
+    category=None,
+    start_date=None,
+    end_date=None,
+    min_price=None,
+    max_price=None
+):
+    query = db.query(Event).filter(
+        Event.date_time > utc_now()
+    )
+
+    if name:
+        query = query.filter(
+            Event.name.icontains(name, autoescape=True)
+        )
+
+    if venue:
+        query = query.filter(
+            Event.venue.icontains(venue, autoescape=True)
+        )
+
+    if category:
+        query = query.filter(
+            Event.category.icontains(
+                category,
+                autoescape=True
+            )
+        )
+
+    if start_date is not None:
+        start_date = normalize_datetime(start_date)
+
+        query = query.filter(
+            Event.date_time >= start_date
+        )
+
+    if end_date is not None:
+        end_date = normalize_datetime(end_date)
+
+        query = query.filter(
+            Event.date_time <= end_date
+        )
+
+    if (
+        start_date is not None
+        and end_date is not None
+        and start_date > end_date
+    ):
+        raise InvalidFilterError(
+            "Start date cannot be after end date"
+        )
+
+    if (
+        min_price is not None
+        and max_price is not None
+        and min_price > max_price
+    ):
+        raise InvalidFilterError(
+            "Minimum price cannot exceed maximum price"
+        )
+
+    if min_price is not None:
+        query = query.filter(
+            Event.ticket_price >= min_price
+        )
+
+    if max_price is not None:
+        query = query.filter(
+            Event.ticket_price <= max_price
+        )
+
+    return query.order_by(
+        Event.date_time.asc()
+    ).all()
+
+
+def add_seats(
+    db: Session,
+    event_id: int,
+    seats: int
+):
+    result = db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(
+            seats_available=Event.seats_available + seats
+        )
+    )
+
+    if result.rowcount == 0:
+        db.rollback()
+        raise EventNotFoundError()
+
+    db.commit()
+
+    return get_event(db, event_id)
