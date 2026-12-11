@@ -1,7 +1,8 @@
 
 from datetime import datetime
 from decimal import Decimal
-
+from app.schemas import BookingRequest, BookingResponse
+from app.services import booking_service
 from fastapi import (
     APIRouter,
     Depends,
@@ -179,4 +180,35 @@ def add_seats(
         raise HTTPException(
             status_code=404,
             detail="Event not found"
+        )
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=201
+)
+def book_event(
+    event_id: int,
+    data: BookingRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    try:
+        return booking_service.book_tickets(
+            db=db,
+            event_id=event_id,
+            user_id=user.id,
+            tickets=data.tickets
+        )
+
+    except booking_service.EventNotFoundError:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    except booking_service.BookingValidationError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
         )

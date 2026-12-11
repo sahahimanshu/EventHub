@@ -111,3 +111,34 @@ class AddSeatsRequest(BaseModel):
         gt=0,
         strict=True
     )
+
+class BookingRequest(BaseModel):
+    tickets: int = Field(
+        gt=0,
+        strict=True
+    )
+
+
+class BookingResponse(BaseModel):
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+    event: EventResponse
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    @field_validator("booked_at")
+    @classmethod
+    def include_booking_timezone(cls, value):
+        if value.tzinfo is None:
+            return value.replace(
+                tzinfo=timezone.utc
+            )
+
+        return value.astimezone(timezone.utc)

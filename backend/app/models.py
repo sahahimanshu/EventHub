@@ -1,4 +1,5 @@
-
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy import (
     Column,
     Integer,
@@ -79,5 +80,67 @@ class Event(Base):
         CheckConstraint(
             "ticket_price >= 0",
             name="check_ticket_price"
+        ),
+    )
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True
+    )
+
+    event_id = Column(
+        Integer,
+        ForeignKey("events.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True
+    )
+
+    tickets = Column(
+        Integer,
+        nullable=False
+    )
+
+    total_price = Column(
+        Numeric(20, 2),
+        nullable=False
+    )
+
+    booked_at = Column(
+        DateTime,
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        default="confirmed",
+        nullable=False
+    )
+
+    user = relationship("User")
+    event = relationship("Event")
+
+    __table_args__ = (
+        CheckConstraint(
+            "tickets > 0",
+            name="check_booking_tickets"
+        ),
+        CheckConstraint(
+            "total_price >= 0",
+            name="check_booking_price"
+        ),
+        CheckConstraint(
+            "status IN ('confirmed', 'cancelled')",
+            name="check_booking_status"
         ),
     )
